@@ -33,7 +33,10 @@ jobs:
           go install golang.org/x/mobile/cmd/gobind@latest
           export PATH="$PATH:$(go env GOPATH)/bin"
           gomobile init
-
+          
+      - name: Make module cache writable
+        run: chmod -R u+w $(go env GOMODCACHE)   
+        
       - name: Build
         working-directory: ${{ github.workspace }}/PurpleDisc/gui/android
         run: ./build.sh
