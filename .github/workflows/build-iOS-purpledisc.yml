@@ -1,6 +1,7 @@
-name: Build iOS
+name: Build iOS PurpleDisc
 on:
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: macos-15-intel
@@ -8,24 +9,36 @@ jobs:
       - name: Clone PurpleDisc
         run: git clone --depth 1 https://github.com/Scharkenberg/PurpleDisc.git
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: '1.27'
+          cache-dependency-path: 'PurpleDisc/go.sum'
+
+      - name: Accept Xcode license
+        run: sudo xcodebuild -license accept
 
       - name: Install deps
         run: |
           go install golang.org/x/mobile/cmd/gomobile@latest
           brew install xcodegen
-      - name: Accept Xcode license
-        run: sudo xcodebuild -license accept
+
       - name: Init gomobile
-        run: gomobile init   
+        run: gomobile init
+
+      - name: Pre-download Go modules
+        working-directory: ${{ github.workspace }}/PurpleDisc
+        run: go mod download all
+
+      - name: Make module cache writable
+        run: chmod -R u+w $(go env GOMODCACHE)
+
       - name: Build
         working-directory: ${{ github.workspace }}/PurpleDisc/gui/ios
         run: ./build.sh
 
       - name: Upload IPA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: PurpleDisc-ios-unsigned
-          path: '${{ github.workspace }}/PurpleDisc/gui/ios/build/*.ipa'   
+          path: '${{ github.workspace }}/PurpleDisc/gui/ios/build/*.ipa'
+          if-no-files-found: error   
