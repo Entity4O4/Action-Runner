@@ -19,12 +19,13 @@ jobs:
           go-version: '1.27'
           cache-dependency-path: 'PurpleDisc/go.sum'
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Install SDK components
+      - name: Accept licenses & install SDK components
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-37" "build-tools;37.0.0" "ndk;30.0.16248370"
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
+            "platforms;android-37" \
+            "build-tools;37.0.0" \
+            "ndk;30.0.16248370"
 
       - name: Set NDK path
         run: |
