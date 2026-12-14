@@ -31,7 +31,10 @@ jobs:
 
       - name: Make module cache writable
         run: chmod -R u+w $(go env GOMODCACHE)
-     
+  
+      - name: Debug LibraryStore
+        run: grep -n "PdmobileHeartKey" ${{ github.workspace }}/PurpleDisc/gui/ios/Sources/PurpleDisc/LibraryStore.swift   
+      
       - name: Patch LibraryStore
         run: |
           sed -i '' 's/PdmobileHeartKey(track\.kind, track\.id)/Pdmobile.HeartKey(kind: track.kind, id: track.id)/' \
