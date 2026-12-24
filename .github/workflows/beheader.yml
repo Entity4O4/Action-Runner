@@ -36,7 +36,7 @@ jobs:
             "https://raw.githubusercontent.com/p2r3/beheader/refs/heads/main/beheader.js"   
      
       - name: Run beheader
-        run: bun run beheader.js "${{ inputs.output }}" inputs/image.png inputs/video.mp4
+        run: bun run beheader.js "${{ inputs.output }}" inputs/image.png inputs/video.MP4
   
       - name: Debug
         run: |
