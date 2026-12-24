@@ -4,16 +4,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Dungeon</title>
 <style>
-  body { background: #111; color: #0f0; font-family: monospace; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 10px; touch-action: none; }
-  canvas { border: 2px solid #0f0; max-width: 100%; }
+  body { background: #111; color: #0f0; font-family: monospace; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 10px; }
+  canvas { border: 2px solid #0f0; max-width: 100%; touch-action: none; }
   p { margin: 10px; text-align: center; }
   #controls { display: flex; flex-direction: column; align-items: center; margin-top: 10px; }
-  #controls button { background: #222; color: #0f0; border: 1px solid #0f0; font-size: 24px; width: 60px; height: 50px; margin: 3px; border-radius: 8px; }
+  #controls button { background: #222; color: #0f0; border: 1px solid #0f0; font-size: 28px; width: 70px; height: 60px; margin: 4px; border-radius: 10px; touch-action: manipulation; }
   #controls button:active { background: #0f0; color: #111; }
+  #restart { margin-top: 10px; background: #222; color: #f00; border: 1px solid #f00; font-size: 18px; padding: 10px 20px; border-radius: 8px; touch-action: manipulation; }
 </style>
 </head>
 <body>
-<p>Swipe or use buttons. R to restart.</p>
+<p>Swipe the board or tap buttons.</p>
 <canvas id="c" width="450" height="450"></canvas>
 <p id="msg"></p>
 <div id="controls">
@@ -24,6 +25,7 @@
     <button data-dir="right">►</button>
   </div>
 </div>
+<button id="restart">RESTART</button>
 <script>
 const ctx = document.getElementById('c').getContext('2d');
 const CELL = 30, W = 15, H = 15;
@@ -48,7 +50,7 @@ function draw() {
   ctx.fillRect(ex*CELL+2, ey*CELL+2, CELL-4, CELL-4);
   ctx.fillStyle = '#0f0';
   ctx.fillRect(px*CELL+2, py*CELL+2, CELL-4, CELL-4);
-  document.getElementById('msg').textContent = alive ? `Score: ${score}` : '💀 GAME OVER - tap R to restart';
+  document.getElementById('msg').textContent = alive ? `Score: ${score}` : 'GAME OVER';
 }
 
 function moveEnemy() {
@@ -80,34 +82,33 @@ function tryMove(dir) {
 
 function restart() { px=1; py=1; ex=13; ey=13; alive=true; score=0; draw(); }
 
-// Keyboard (desktop)
+// Keyboard
 document.addEventListener('keydown', e => {
   if (e.key === 'r' || e.key === 'R') { restart(); return; }
   const map = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right' };
   if (map[e.key]) tryMove(map[e.key]);
 });
 
-// Swipe (mobile)
-let touchStartX = 0, touchStartY = 0;
-document.addEventListener('touchstart', e => {
-  touchStartX = e.touches[0].clientX;
-  touchStartY = e.touches[0].clientY;
+// Swipe on canvas only
+const canvas = document.getElementById('c');
+let tx = 0, ty = 0;
+canvas.addEventListener('touchstart', e => {
+  tx = e.touches[0].clientX;
+  ty = e.touches[0].clientY;
 });
-document.addEventListener('touchend', e => {
-  const dx = e.changedTouches[0].clientX - touchStartX;
-  const dy = e.changedTouches[0].clientY - touchStartY;
-  if (Math.abs(dx) < 30 && Math.abs(dy) < 30) return; // tap, not swipe
-  if (Math.abs(dx) > Math.abs(dy)) {
-    tryMove(dx > 0 ? 'right' : 'left');
-  } else {
-    tryMove(dy > 0 ? 'down' : 'up');
-  }
+canvas.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - tx;
+  const dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) < 30 && Math.abs(dy) < 30) return;
+  if (Math.abs(dx) > Math.abs(dy)) tryMove(dx > 0 ? 'right' : 'left');
+  else tryMove(dy > 0 ? 'down' : 'up');
 });
 
 // Buttons
 document.querySelectorAll('#controls button').forEach(btn => {
   btn.addEventListener('click', () => tryMove(btn.dataset.dir));
 });
+document.getElementById('restart').addEventListener('click', restart);
 
 draw();
 </script>
