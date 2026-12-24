@@ -4,13 +4,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Dungeon</title>
 <style>
-  body { background: #111; color: #0f0; font-family: monospace; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 10px; }
-  canvas { border: 2px solid #0f0; max-width: 100%; touch-action: none; }
-  p { margin: 10px; text-align: center; }
-  #controls { display: flex; flex-direction: column; align-items: center; margin-top: 10px; }
-  #controls button { background: #222; color: #0f0; border: 1px solid #0f0; font-size: 28px; width: 70px; height: 60px; margin: 4px; border-radius: 10px; touch-action: manipulation; }
+  body { background: #111; color: #0f0; font-family: monospace; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 10px; min-height: 100vh; }
+  canvas { border: 2px solid #0f0; touch-action: none; width: 320px; height: 320px; }
+  p { margin: 8px; text-align: center; font-size: 14px; }
+  #controls { display: flex; flex-direction: column; align-items: center; margin-top: 8px; }
+  #controls button { background: #222; color: #0f0; border: 1px solid #0f0; font-size: 24px; width: 60px; height: 50px; margin: 3px; border-radius: 10px; touch-action: manipulation; }
   #controls button:active { background: #0f0; color: #111; }
-  #restart { margin-top: 10px; background: #222; color: #f00; border: 1px solid #f00; font-size: 18px; padding: 10px 20px; border-radius: 8px; touch-action: manipulation; }
+  #restart { margin-top: 8px; background: #222; color: #f00; border: 1px solid #f00; font-size: 16px; padding: 8px 16px; border-radius: 8px; touch-action: manipulation; }
+  @media (min-width: 600px) {
+    canvas { width: 450px; height: 450px; }
+  }
+  @media (orientation: landscape) {
+    canvas { width: 300px; height: 300px; }
+  }
 </style>
 </head>
 <body>
@@ -82,14 +88,12 @@ function tryMove(dir) {
 
 function restart() { px=1; py=1; ex=13; ey=13; alive=true; score=0; draw(); }
 
-// Keyboard
 document.addEventListener('keydown', e => {
   if (e.key === 'r' || e.key === 'R') { restart(); return; }
   const map = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right' };
   if (map[e.key]) tryMove(map[e.key]);
 });
 
-// Swipe on canvas only
 const canvas = document.getElementById('c');
 let tx = 0, ty = 0;
 canvas.addEventListener('touchstart', e => {
@@ -104,7 +108,6 @@ canvas.addEventListener('touchend', e => {
   else tryMove(dy > 0 ? 'down' : 'up');
 });
 
-// Buttons
 document.querySelectorAll('#controls button').forEach(btn => {
   btn.addEventListener('click', () => tryMove(btn.dataset.dir));
 });
