@@ -5,6 +5,15 @@ on:
     paths:
       - "dungeon/move.txt"
   workflow_dispatch:
+    inputs:
+      direction:
+        description: "Move direction"
+        type: choice
+        options:
+          - up
+          - down
+          - left
+          - right
 
 jobs:
   play:
@@ -16,13 +25,19 @@ jobs:
 
       - name: Play turn
         run: |
-          python3 << 'EOF'
+          DIRECTION="${{ inputs.direction }}"
+          if [ -z "$DIRECTION" ]; then
+            DIRECTION=$(cat dungeon/move.txt)
+          fi
+          python3 << 'PYEOF'
           import json, os
 
           with open('dungeon/state.json') as f:
               s = json.load(f)
 
-          move = open('dungeon/move.txt').read().strip().lower()
+          move = os.environ.get('DIRECTION', '').strip().lower()
+          if not move:
+              move = open('dungeon/move.txt').read().strip().lower()
 
           if not s['alive']:
               print("GAME OVER - reset state.json to play again")
@@ -33,7 +48,6 @@ jobs:
           ex, ey = s['enemy']
           walls = set(tuple(wall) for wall in s['walls'])
 
-          # Move player
           if move == 'up' and (px, py-1) not in walls and py > 0:
               py -= 1
           elif move == 'down' and (px, py+1) not in walls and py < h-1:
@@ -45,7 +59,6 @@ jobs:
 
           s['player'] = [px, py]
 
-          # Enemy chases player (simple greedy)
           dx = px - ex
           dy = py - ey
           if abs(dx) > abs(dy):
@@ -59,12 +72,10 @@ jobs:
 
           s['enemy'] = [ex, ey]
 
-          # Check collision
           if [px, py] == [ex, ey]:
               s['alive'] = False
-              print("💀 YOU DIED!")
+              print("YOU DIED!")
 
-          # Render board
           grid = [['.' for _ in range(w)] for _ in range(h)]
           for wx, wy in walls:
               grid[wy][wx] = '#'
@@ -85,7 +96,7 @@ jobs:
               json.dump(s, f, indent=2)
 
           print(f"Turn complete. You: ({px},{py})  Enemy: ({ex},{ey})")
-          EOF
+          PYEOF
 
       - name: Commit results
         run: |
