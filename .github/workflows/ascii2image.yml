@@ -23,6 +23,10 @@ jobs:
           mkdir -p ascii
           for img in ascii-inputs/*; do
             [ -f "$img" ] || continue
+            case "$img" in
+              *.png|*.jpg|*.jpeg|*.bmp|*.gif|*.tiff|*.webp) ;;
+              *) continue ;;
+            esac
             name=$(basename "$img" | sed 's/\.[^.]*$//')
             python3 -c "
           from PIL import Image
