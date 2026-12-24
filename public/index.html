@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Dungeon</title>
+<style>
+  body { background: #111; color: #0f0; font-family: monospace; display: flex; flex-direction: column; align-items: center; }
+  canvas { border: 2px solid #0f0; }
+  p { margin: 10px; }
+</style>
+</head>
+<body>
+<p>Arrow keys to move. Avoid the skeleton!</p>
+<canvas id="c" width="450" height="450"></canvas>
+<p id="msg"></p>
+<script>
+const ctx = document.getElementById('c').getContext('2d');
+const CELL = 30, W = 15, H = 15;
+
+const walls = new Set([
+  [0,0],[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[0,8],[0,9],[0,10],[0,11],[0,12],[0,13],[0,14],
+  [1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,0],[11,0],[12,0],[13,0],[14,0],
+  [1,14],[2,14],[3,14],[4,14],[5,14],[6,14],[7,14],[8,14],[9,14],[10,14],[11,14],[12,14],[13,14],[14,14],
+  [14,1],[14,2],[14,3],[14,4],[14,5],[14,6],[14,7],[14,8],[14,9],[14,10],[14,11],[14,12],[14,13],
+  [4,4],[4,5],[5,4],[5,5],[10,10],[10,11],[11,10],[11,11],[7,7],[8,8]
+].map(w => w.join(',')));
+
+let px = 1, py = 1, ex = 13, ey = 13, alive = true, score = 0;
+
+function draw() {
+  ctx.fillStyle = '#111';
+  ctx.fillRect(0, 0, 450, 450);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (walls.has(x + ',' + y)) { ctx.fillStyle = '#555'; ctx.fillRect(x*CELL, y*CELL, CELL, CELL); }
+  }
+  ctx.fillStyle = '#f00';
+  ctx.fillRect(ex*CELL+2, ey*CELL+2, CELL-4, CELL-4);
+  ctx.fillStyle = '#0f0';
+  ctx.fillRect(px*CELL+2, py*CELL+2, CELL-4, CELL-4);
+  document.getElementById('msg').textContent = alive ? `Score: ${score}` : '💀 GAME OVER - press R to restart';
+}
+
+function moveEnemy() {
+  const dx = px - ex, dy = py - ey;
+  if (Math.abs(dx) > Math.abs(dy)) {
+    if (dx > 0 && !walls.has((ex+1)+','+ey)) ex++;
+    else if (dx < 0 && !walls.has((ex-1)+','+ey)) ex--;
+    else if (!walls.has(ex+','+(ey+1))) ey++;
+  } else {
+    if (dy > 0 && !walls.has(ex+','+(ey+1))) ey++;
+    else if (dy < 0 && !walls.has(ex+','+(ey-1))) ey--;
+    else if (!walls.has((ex+1)+','+ey)) ex++;
+  }
+}
+
+function tick() {
+  if (!alive) return;
+  moveEnemy();
+  if (px === ex && py === ey) { alive = false; draw(); return; }
+  score++;
+  draw();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'r' || e.key === 'R') { px=1; py=1; ex=13; ey=13; alive=true; score=0; draw(); return; }
+  if (!alive) return;
+  const nx = px + (e.key==='ArrowRight'?1:0) - (e.key==='ArrowLeft'?1:0);
+  const ny = py + (e.key==='ArrowDown'?1:0) - (e.key==='ArrowUp'?1:0);
+  if (!walls.has(nx+','+ny) && nx>=0 && nx<W && ny>=0 && ny<H) { px=nx; py=ny; }
+  tick();
+});
+
+draw();
+</script>
+</body>
+</html>   
