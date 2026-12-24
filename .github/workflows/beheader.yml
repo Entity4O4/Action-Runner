@@ -37,7 +37,12 @@ jobs:
      
       - name: Run beheader
         run: bun run beheader.js "${{ inputs.output }}" inputs/image.png inputs/video.mp4
-
+  
+      - name: Debug
+        run: |
+          ls -la
+          ls -la inputs/
+   
       - name: Upload polyglot as artifact
         uses: actions/upload-artifact@v4
         with:
