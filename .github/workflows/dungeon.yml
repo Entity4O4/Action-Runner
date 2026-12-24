@@ -1,0 +1,96 @@
+name: dungeon
+
+on:
+  push:
+    paths:
+      - "dungeon/move.txt"
+  workflow_dispatch:
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Play turn
+        run: |
+          python3 << 'EOF'
+          import json, os
+
+          with open('dungeon/state.json') as f:
+              s = json.load(f)
+
+          move = open('dungeon/move.txt').read().strip().lower()
+
+          if not s['alive']:
+              print("GAME OVER - reset state.json to play again")
+              exit(0)
+
+          w, h = s['w'], s['h']
+          px, py = s['player']
+          ex, ey = s['enemy']
+          walls = set(tuple(wall) for wall in s['walls'])
+
+          # Move player
+          if move == 'up' and (px, py-1) not in walls and py > 0:
+              py -= 1
+          elif move == 'down' and (px, py+1) not in walls and py < h-1:
+              py += 1
+          elif move == 'left' and (px-1, py) not in walls and px > 0:
+              px -= 1
+          elif move == 'right' and (px+1, py) not in walls and px < w-1:
+              px += 1
+
+          s['player'] = [px, py]
+
+          # Enemy chases player (simple greedy)
+          dx = px - ex
+          dy = py - ey
+          if abs(dx) > abs(dy):
+              if dx > 0 and (ex+1, ey) not in walls and ex < w-1: ex += 1
+              elif dx < 0 and (ex-1, ey) not in walls and ex > 0: ex -= 1
+              elif (ex, ey+1) not in walls and ey < h-1: ey += 1
+          else:
+              if dy > 0 and (ex, ey+1) not in walls and ey < h-1: ey += 1
+              elif dy < 0 and (ex, ey-1) not in walls and ey > 0: ey -= 1
+              elif (ex+1, ey) not in walls and ex < w-1: ex += 1
+
+          s['enemy'] = [ex, ey]
+
+          # Check collision
+          if [px, py] == [ex, ey]:
+              s['alive'] = False
+              print("💀 YOU DIED!")
+
+          # Render board
+          grid = [['.' for _ in range(w)] for _ in range(h)]
+          for wx, wy in walls:
+              grid[wy][wx] = '#'
+          grid[py][px] = '@'
+          grid[ey][ex] = 'S'
+
+          lines = []
+          for row in grid:
+              lines.append(''.join(row))
+
+          status = "ALIVE" if s['alive'] else "DEAD"
+          header = f"Score: {s['score']}  Status: {status}  Move: {move}"
+          with open('dungeon/board.txt', 'w') as f:
+              f.write(header + '\n')
+              f.write('\n'.join(lines) + '\n')
+
+          with open('dungeon/state.json', 'w') as f:
+              json.dump(s, f, indent=2)
+
+          print(f"Turn complete. You: ({px},{py})  Enemy: ({ex},{ey})")
+          EOF
+
+      - name: Commit results
+        run: |
+          git config user.name "dungeon-bot"
+          git config user.email "dungeon-bot@users.noreply.github.com"
+          git add dungeon/board.txt dungeon/state.json
+          git commit -m "Dungeon turn" || echo "No changes"
+          git push   
